@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Auto Wake",
+    "description": "Per-session toggle: wakes an idle session once, letting the model decide whether to speak up or keep working. Enabled sessions are marked in the session list and controlled from the composer toolbar; the plugin page holds interval, idle threshold, daily cap and behaviour mode.",
+    "detail": "docs/DETAIL.md"
+  }
+}

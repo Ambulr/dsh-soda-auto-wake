@@ -1,0 +1,17 @@
+- insert:
+    - id: dsh-auto-wake
+      name: 'dsh-soda-auto-wake'
+      config:
+        # 会话级开关（sessionId -> true）。由界面写入，别手改。
+        # 没有全局开关：插件启停归 DSH 插件管理器；新会话一律默认关闭。
+        sessions: {}
+        # talk = 只说话；act = 可操作（可以读文件、跑命令、改东西）
+        mode: act
+        # 触发间隔（分钟）
+        intervalMin: 30
+        # 至少空闲多久才允许唤醒（分钟）
+        idleMin: 10
+        # 每日上限（所有会话合计）
+        maxPerDay: 8
+        # 内部检查间隔（秒），只影响判定精度，不是唤醒频率
+        tickSec: 20
