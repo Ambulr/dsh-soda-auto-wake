@@ -37,9 +37,11 @@ const CFG = {
 
 function makeCtx(agents) {
   const served = [];
+  const tools = [];
   const list = (Array.isArray(agents) ? agents : [agents]).filter(Boolean);
   return {
     served,
+    tools,
     ctx: {
       effect(fn) { fn(); return () => {}; },
       get(key) {
@@ -48,8 +50,10 @@ function makeCtx(agents) {
           return { register: (route) => { served.push(route.path); return () => {}; } };
         }
         if (key === 'connection') return { requestRejection: () => false };
+        if (key === 'tools') return { register(def) { tools.push(def); return () => {}; } };
         return undefined;
       },
+      tools: { register(def) { tools.push(def); return () => {}; } },
       logger: { warn(message) { console.log('    [warn] ' + message); }, info() {} },
     },
   };
@@ -77,7 +81,7 @@ function textOf(message) {
   return (message && message.content && message.content[0] && message.content[0].text) || '';
 }
 
-function main() {
+async function main() {
   // ---------- 1. 会话开着 + 空闲够久 → 唤醒一次 ----------
   console.log('\n[1] 会话开着 + 空闲够久 → 唤醒一次');
   {
@@ -246,9 +250,26 @@ function main() {
     check('注册了 config 路由', served.includes('/dsh-auto-wake/config'), JSON.stringify(served));
   }
 
+  // ---------- 11. 模型工具 auto_wake_set ----------
+  console.log('\n[11] 模型工具 auto_wake_set');
+  {
+    skew = 0;
+    const agent = makeAgent('s-tool', 'idle');
+    const { ctx, tools } = makeCtx(agent);
+    apply(ctx, { ...CFG, sessions: {} });
+    const tool = tools.find((t) => t.name === 'auto_wake_set');
+    check('注册了 auto_wake_set', !!tool);
+    const on = await tool.execute({ enabled: true }, { agent: { id: 's-tool' } });
+    check('开启当前会话', on.ok === true && on.enabled === true && on.sessionId === 's-tool', JSON.stringify(on));
+    const off = await tool.execute({ enabled: false }, { agent: { id: 's-tool' } });
+    check('关闭当前会话', off.ok === true && off.enabled === false, JSON.stringify(off));
+    const none = await tool.execute({ enabled: true }, {});
+    check('没有 agent 时不动', none.ok === false && none.sessionId === '', JSON.stringify(none));
+  }
+
   Date.now = realNow;
   console.log('\n结果：' + passed + ' 过 / ' + failed + ' 挂');
   process.exit(failed === 0 ? 0 : 1);
 }
 
-main();
+main().catch((e) => { console.error(e); process.exit(1); });

@@ -33,7 +33,7 @@ const ROUTE_BASE = '/dsh-auto-wake';
 
 export const name = 'dsh-auto-wake';
 // webServer/connection 用来挂状态与设置路由；没有它们的 profile 里插件仍能巡视，只是没有界面。
-export const inject = ['agents', 'webServer', 'connection'];
+export const inject = ['agents', 'webServer', 'connection', 'tools'];
 
 const DEFAULTS = {
   mode: 'act',
@@ -55,6 +55,7 @@ export function apply(ctx, config) {
   const cfg = normalize({ ...DEFAULTS, ...patchConfig, ...readConfigFile() });
   const proactive = new Proactive(ctx, cfg, patchConfig);
   ctx.effect(() => proactive.start());
+  ctx.tools.register(makeAutoWakeTool(proactive));
 }
 
 function normalize(config) {
@@ -577,6 +578,52 @@ function dayKeyOf(ts) {
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${month}-${day}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 工具：只开关「当前会话」的自动唤醒                                    */
+/* 2026-12-13 加：QQ 自定义菜单发一句指令，模型调这个工具就能开/关当前会话 */
+/* 不暴露任意 sessionId —— 只认 exec.agent 自己的 id，改不到别人的会话。     */
+/* ------------------------------------------------------------------ */
+
+function makeAutoWakeTool(proactive) {
+  return {
+    name: 'auto_wake_set',
+    description:
+      '开关当前会话的自动唤醒。开启后，当前会话空闲够久会被自动唤醒一次；关闭后不再自动唤醒。'
+      + '只影响当前会话，不改其他会话，也不动全局设置。',
+    parameters: {
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean', description: 'true 开启，false 关闭' },
+      },
+      required: ['enabled'],
+    },
+    output: {
+      schema: {
+        type: 'object',
+        properties: {
+          ok: { type: 'boolean' },
+          sessionId: { type: 'string' },
+          enabled: { type: 'boolean' },
+        },
+        required: ['ok', 'sessionId', 'enabled'],
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: value.ok
+          ? `当前会话的自动唤醒已${value.enabled ? '开启' : '关闭'}。`
+          : '没拿到当前会话，自动唤醒没有改动。',
+      }],
+    },
+    async execute(args, exec) {
+      const enabled = args?.enabled === true;
+      const sessionId = agentIdOf(exec?.agent);
+      if (!sessionId) return { ok: false, sessionId: '', enabled: false };
+      proactive.setSession(sessionId, enabled);
+      return { ok: true, sessionId, enabled };
+    },
+  };
 }
 
 function readJson(req) {
