@@ -1,5 +1,7 @@
 # auto-wake
 
+> **Archived — no longer maintained.** This plugin has been merged into [dsh-soda-session-keeper](https://github.com/Ambulr/dsh-soda-session-keeper). Install that instead; this repository is kept for reference only.
+
 **English** | [中文](README.zh.md)
 
 Per-session auto-wake for DeepSeek Harness. When an enabled session has been idle long enough, the plugin wakes it once with `agent.followup()` and lets the model decide whether to speak up or keep working.

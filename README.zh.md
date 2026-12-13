@@ -1,5 +1,9 @@
 # 自动唤醒
 
+> **已归档，不再维护。** 本插件已并入 [dsh-soda-session-keeper](https://github.com/Ambulr/dsh-soda-session-keeper)，请改用新项目；本仓库仅作存档保留。
+
+[English](README.md) | **中文**
+
 按会话独立开关。会话空闲够久时，插件用 `agent.followup()` 把它唤醒一次，由模型自行判断是否需要发言或继续工作。
 
 DSH 默认只在收到用户输入时才运行。本插件补上「无输入也能开始一轮」的通道，并且可以逐个会话决定开不开。
